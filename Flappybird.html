@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultra HD Flappy Bird Remix</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(to bottom, #ff7e5f, #feb47b, #86a8e7, #7f7fd5);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        #game-container {
+            position: relative;
+            width: 360px;
+            height: 640px;
+            overflow: hidden;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        #game-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        #score-display {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 40px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
+            z-index: 3;
+        }
+
+        #start-screen, #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.6);
+            z-index: 4;
+            pointer-events: auto;
+        }
+
+        #game-over-screen {
+            display: none;
+        }
+
+        h1 {
+            color: white;
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
+        }
+
+        h2 {
+            color: white;
+            font-size: 28px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
+        }
+
+        .score-container {
+            display: flex;
+            justify-content: space-between;
+            width: 80%;
+            margin: 20px 0;
+        }
+
+        .score-box {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            width: 45%;
+            backdrop-filter: blur(5px);
+        }
+
+        .score-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ffeb3b;
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.7);
+        }
+
+        .score-label {
+            font-size: 16px;
+            color: white;
+            margin-bottom: 5px;
+        }
+
+        button {
+            background: linear-gradient(to bottom, #ff7e5f, #feb47b);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            padding: 15px 30px;
+            margin: 10px 0;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            pointer-events: auto;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        #emoji-selector {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .emoji-option {
+            font-size: 40px;
+            margin: 0 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 50%;
+            backdrop-filter: blur(5px);
+        }
+
+        .emoji-option:hover {
+            transform: scale(1.2);
+        }
+
+        .emoji-option.selected {
+            transform: scale(1.3);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.7);
+        }
+
+        #sound-toggle {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            z-index: 5;
+            pointer-events: auto;
+        }
+
+        .instructions {
+            color: white;
+            text-align: center;
+            margin: 20px 0;
+            font-size: 16px;
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.7);
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+             efff<canvas id="game-canvas"></canvas>
+        
+        <div id="ui-layer">
+            <div id="score-display">0</div>
+            
+            <div id="start-screen">
+                <h1>Flappy Bird Remix <</h1>
+                <div id="emoji-selector">
+                    <div class="emoji-option selected" data-emoji="=$">=$</div>
+                    <div class="emoji-option" data-emoji="=—">=—</div>
+                    <div class="emoji-option" data-emoji="=€">=€</div>
+                </div>
+                <div class="instructions">Tap, Click, or Press Space to Flap</div>
+                 <button id="start-button">Start Game</button>
+            </div>
+            
+            <div id="game-over-screen">
+                <h2>Game Over</h2>
+                <div class="score-container">
+                    <div class="score-box">
+                        <div class="score-label">Score</div>
+                        <div class="score-value" id="final-score">0</div>
+                    </div>
+                    <div class="score-box">
+                        <div class="score-label">Best</div>
+                        <div class="score-value" id="high-score">0</div>
+                    </div>
+                </div>
+                              <button id="restart-button">Play Again</button>
+            </div>
+            
+            <div id="sound-toggle">=</div>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.getElementById('score-display');
+        const startScreen = document.getElementById('start-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalScore = document.getElementById('final-score');
+        const highScore = document.getElementById('high-score');
+        const startButton = document.getElementById('start-button');
+        const restartButton = document.getElementById('restart-button');
+        const soundToggle = document.getElementById('sound-toggle');
+        const emojiOptions = document.querySelectorAll('.emoji-option');
+
+        // Set canvas dimensions
+        canvas.width = 320;
+        canvas.height = 640;
+
+        // Game state
+        let gameState = 'start'; // 'start', 'playing', 'gameover'
+        let score = 0;
+        let highScoreValue = localStorage.getItem('flappyBirdHighScore') || 0;
+        let soundEnabled = false;
+        let playerEmoji = '=$';
+
+        // Game objects
+        let player = {
+            x: 80,
+            y: canvas.height / 2,
+            width: 40,
+            height: 40,
+            velocity: 0,
+            gravity: 0.5,
+            jumpStrength: -8,
+            rotation: 0
+        };
+
+        let pipes = [];
+        let backgroundElements = [];
+        let waves = [];
+        let boat = {
+            x: -100,
+            y: canvas.height - 150,
+            width: 100,
+            height: 60,
+            speed: 1
+        };
+
+        // Audio context and sounds
+        let audioContext;
+        let flapSound, pointSound, hitSound, backgroundMusic;
+
+        // Initialize the game
+        function init() {
+            // Set high score display
+            highScore.textContent = highScoreValue;
+            
+            // Create background elements
+            createBackground();
+            
+            // Create waves
+            createWaves();
+            
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Initialize audio
+            initAudio();
+            
+            // Start the game loop
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Create background elements (clouds, etc.)
+        function createBackground() {
+            backgroundElements = [];
+            
+            // Create clouds
+            for (let i = 0; i < 5; i++) {
+                backgroundElements.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * 200,
+                    width: 80 + Math.random() * 100,
+                    height: 40 + Math.random() * 40,
+                    speed: 0.2 + Math.random() * 0.3
+                });
+            }
+        }
+
+        // Create waves for the sea
+        function createWaves() {
+            waves = [];
+            const waveCount = 10;
+            const waveHeight = 20;
+            
+            for (let i = 0; i < waveCount; i++) {
+                waves.push({
+                    x: (i * canvas.width) / waveCount,
+                    y: canvas.height - 100,
+                    width: canvas.width / waveCount,
+                    height: waveHeight,
+                    offset: Math.random() * Math.PI * 2,
+                    speed: 0.05 + Math.random() * 0.02
+                });
+            }
+        }
+
+        // Set up event listeners
+        function setupEventListeners() {
+            // Start button
+            startButton.addEventListener('click', startGame);
+            
+            // Restart button
+            restartButton.addEventListener('click', restartGame);
+            
+            // Sound toggle
+            soundToggle.addEventListener('click', toggleSound);
+            
+            // Emoji selection
+            emojiOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    emojiOptions.forEach(opt => opt.classList.remove('selected'));
+                    option.classList.add('selected');
+                    playerEmoji = option.getAttribute('data-emoji');
+                });
+            });
+            
+            // Game controls
+            document.addEventListener('keydown', handleKeyDown);
+            canvas.addEventListener('click', handleClick);
+            canvas.addEventListener('touchstart', handleTouch);
+        }
+
+        // Handle keyboard input
+        function handleKeyDown(e) {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (gameState === 'start') {
+                    startGame();
+                } else if (gameState === 'playing') {
+                    flap();
+                } else if (gameState === 'gameover') {
+                    restartGame();
+                }
+            }
+        }
+
+        // Handle mouse click
+        function handleClick() {
+            if (gameState === 'start') {
+                startGame();
+            } else if (gameState === 'playing') {
+                flap();
+            } else if (gameState === 'gameover') {
+                restartGame();
+            }
+        }
+
+        // Handle touch input
+        function handleTouch(e) {
+            e.preventDefault();
+            if (gameState === 'start') {
+                startGame();
+            } else if (gameState === 'playing') {
+                flap();
+            } else if (gameState === 'gameover') {
+                restartGame();
+            }
+        }
+
+        // Start the game
+        function startGame() {
+            gameState = 'playing';
+            startScreen.style.display = 'none';
+            score = 0;
+            scoreDisplay.textContent = score;
+            
+            // Reset player position
+            player.y = canvas.height / 2;
+            player.velocity = 0;
+            player.rotation = 0;
+            
+            // Reset pipes
+            pipes = [];
+            
+            // Reset boat position
+            boat.x = -100;
+            
+            // Play background music if enabled
+            if (soundEnabled && backgroundMusic) {
+                backgroundMusic.loop = true;
+                backgroundMusic.start();
+            }
+        }
+
+        // Restart the game
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            startGame();
+        }
+
+        // Make the player flap
+        function flap() {
+            player.velocity = player.jumpStrength;
+            player.rotation = -0.5;
+            
+            // Play flap sound if enabled
+            if (soundEnabled && flapSound) {
+                flapSound.start();
+            }
+        }
+
+        // Toggle sound on/off
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            soundToggle.textContent = soundEnabled ? '=
+' : '=';
+            
+            if (soundEnabled && gameState === 'playing' && backgroundMusic) {
+                backgroundMusic.loop = true;
+                backgroundMusic.start();
+            } else if (backgroundMusic) {
+                backgroundMusic.stop();
+            }
+        }
+
+        // Initialize audio
+        function initAudio() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Create flap sound
+                flapSound = createTone(200, 0.1);
+                
+                // Create point sound
+                pointSound = createTone(300, 0.1);
+                
+                // Create hit sound
+                hitSound = createTone(100, 0.3);
+                
+                // Create background music
+                backgroundMusic = createBackgroundMusic();
+            } catch (e) {
+                console.log("Audio not supported in this browser");
+            }
+        }
+
+        // Create a simple tone
+        function createTone(frequency, duration) {
+            return function() {
+                if (!soundEnabled) return;
+                
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = frequency;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+            };
+        }
+
+        // Create background music
+        function createBackgroundMusic() {
+            // Simple background music using Web Audio API
+            return function() {
+                if (!soundEnabled) return;
+                
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.type = 'sine';
+                gainNode.gain.value = 0.1;
+                
+                // Simple melody
+                const notes = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+                let currentNote = 0;
+                
+                function playNote() {
+                    oscillator.frequency.setValueAtTime(notes[currentNote], audioContext.currentTime);
+                    currentNote = (currentNote + 1) % notes.length;
+                }
+                
+                playNote();
+                const interval = setInterval(playNote, 500);
+                
+                oscillator.start();
+                
+                // Return a function to stop the music
+                return {
+                    stop: function() {
+                        clearInterval(interval);
+                        oscillator.stop();
+                    },
+                    start: function() {
+                        // Already started in the constructor
+                    }
+                };
+            }();
+        }
+
+        // Update game state
+        function update() {
+            if (gameState !== 'playing') return;
+            
+            // Update player
+            player.velocity += player.gravity;
+            player.y += player.velocity;
+            
+            // Rotate player based on velocity
+            player.rotation = Math.min(player.velocity * 0.05, 0.7);
+            
+            // Check if player hits the ground or ceiling
+            if (player.y + player.height / 2 > canvas.height - 100) {
+                gameOver();
+                return;
+            }
+            
+            if (player.y - player.height / 2 < 0) {
+                player.y = player.height / 2;
+                player.velocity = 0;
+            }
+            
+            // Update pipes
+            updatePipes();
+            
+            // Update background elements
+            updateBackground();
+            
+            // Update waves
+            updateWaves();
+            
+            // Update boat
+            updateBoat();
+        }
+
+        // Update pipes
+        function updatePipes() {
+            // Add new pipes
+            if (pipes.length === 0 || pipes[pipes.length - 1].x < canvas.width - 200) {
+                addPipe();
+            }
+            
+            // Move and remove pipes
+            for (let i = pipes.length - 1; i >= 0; i--) {
+                pipes[i].x -= pipes[i].speed;
+                
+                // Remove pipes that are off screen
+                if (pipes[i].x + pipes[i].width < 0) {
+                    pipes.splice(i, 1);
+                }
+                
+                // Check for score
+                if (!pipes[i].passed && pipes[i].x + pipes[i].width < player.x) {
+                    pipes[i].passed = true;
+                    score++;
+                    scoreDisplay.textContent = score;
+                    
+                    // Play point sound if enabled
+                    if (soundEnabled && pointSound) {
+                        pointSound();
+                    }
+                    
+                    // Increase speed slightly
+                    pipes.forEach(pipe => {
+                        pipe.speed += 0.05;
+                    });
+                }
+                
+                // Check for collision
+                if (checkCollision(player, pipes[i])) {
+                    gameOver();
+                    return;
+                }
+            }
+        }
+
+        // Add a new pipe
+        function addPipe() {
+            const gap = 230;
+            const minHeight = 40;
+            const maxHeight = canvas.height - 100 - gap - minHeight;
+            const topHeight = minHeight + Math.random() * maxHeight;
+            
+            pipes.push({
+                x: canvas.width,
+                y: 0,
+                width: 60,
+                height: topHeight,
+                speed: 3,
+                passed: false
+            });
+            
+            pipes.push({
+                x: canvas.width,
+                y: topHeight + gap,
+                width: 60,
+                height: canvas.height - topHeight - gap - 100,
+                speed: 3,
+                passed: false
+            });
+        }
+
+        // Check collision between player and pipe
+        function checkCollision(player, pipe) {
+            return player.x + player.width / 2 > pipe.x && 
+                   player.x - player.width / 2 < pipe.x + pipe.width && 
+                   player.y + player.height / 2 > pipe.y && 
+                   player.y - player.height / 2 < pipe.y + pipe.height;
+        }
+
+        // Update background elements
+        function updateBackground() {
+            for (let element of backgroundElements) {
+                element.x -= element.speed;
+                if (element.x + element.width < 0) {
+                    element.x = canvas.width;
+                }
+            }
+        }
+
+        // Update waves
+        function updateWaves() {
+            for (let wave of waves) {
+                wave.offset += wave.speed;
+            }
+        }
+
+        // Update boat
+        function updateBoat() {
+            boat.x += boat.speed;
+            if (boat.x > canvas.width) {
+                boat.x = -boat.width;
+            }
+        }
+
+        // Game over
+        function gameOver() {
+            gameState = 'gameover';
+            
+            // Update high score
+            if (score > highScoreValue) {
+                highScoreValue = score;
+                localStorage.setItem('flappyBirdHighScore', highScoreValue);
+            }
+            
+            // Update display
+            finalScore.textContent = score;
+            highScore.textContent = highScoreValue;
+            
+            // Show game over screen
+            gameOverScreen.style.display = 'flex';
+            
+            // Play hit sound if enabled
+            if (soundEnabled && hitSound) {
+                hitSound();
+            }
+            
+            // Stop background music
+            if (backgroundMusic && backgroundMusic.stop) {
+                backgroundMusic.stop();
+            }
+        }
+
+        // Render the game
+        function render() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw sky gradient
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height - 100);
+            skyGradient.addColorStop(0, '#ff7e5f');
+            skyGradient.addColorStop(0.5, '#feb47b');
+            skyGradient.addColorStop(1, '#86a8e7');
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height - 100);
+            
+            // Draw clouds
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            for (let element of backgroundElements) {
+                ctx.beginPath();
+                ctx.ellipse(element.x, element.y, element.width / 2, element.height / 2, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Draw sea
+            const seaGradient = ctx.createLinearGradient(0, canvas.height - 100, 0, canvas.height);
+            seaGradient.addColorStop(0, '#4a90e2');
+            seaGradient.addColorStop(1, '#2c3e50');
+            ctx.fillStyle = seaGradient;
+            ctx.fillRect(0, canvas.height - 100, canvas.width, 100);
+            
+            // Draw waves
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            for (let wave of waves) {
+                ctx.beginPath();
+                ctx.moveTo(wave.x, wave.y);
+                
+                for (let i = 0; i <= wave.width; i++) {
+                    const x = wave.x + i;
+                    const y = wave.y + Math.sin(wave.offset + i * 0.1) * 5;
+                    ctx.lineTo(x, y);
+                }
+                
+                ctx.lineTo(wave.x + wave.width, canvas.height);
+                ctx.lineTo(wave.x, canvas.height);
+                ctx.closePath();
+                ctx.fill();
+            }
+            
+            // Draw boat
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(boat.x, boat.y, boat.width, 20);
+            ctx.fillRect(boat.x + boat.width / 2 - 5, boat.y - 30, 10, 30);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(boat.x + boat.width / 2 - 5, boat.y - 30);
+            ctx.lineTo(boat.x + boat.width / 2 - 5, boat.y - 10);
+            ctx.lineTo(boat.x + boat.width / 2 + 20, boat.y - 10);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Draw pipes
+            ctx.fillStyle = '#2ecc71';
+            for (let pipe of pipes) {
+                ctx.fillRect(pipe.x, pipe.y, pipe.width, pipe.height);
+                
+                // Add pipe caps
+                ctx.fillStyle = '#27ae60';
+                ctx.fillRect(pipe.x - 5, pipe.y, pipe.width + 10, 20);
+                if (pipe.y > 0) {
+                    ctx.fillRect(pipe.x - 5, pipe.y + pipe.height - 20, pipe.width + 10, 20);
+                }
+                ctx.fillStyle = '#2ecc71';
+            }
+            
+            // Draw player with rotation
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            ctx.rotate(player.rotation);
+            
+            // Draw player shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+            ctx.fillRect(-player.width / 2 + 3, player.height / 2 + 3, player.width, 5);
+            
+            // Draw player emoji
+            ctx.font = `${player.width}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = 'white';
+            ctx.fillText(playerEmoji, 0, 0);
+            
+            ctx.restore();
+        }
+
+        // Main game loop
+        function gameLoop() {
+            update();
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start the game
+        init();
+    </script>
+</body>
+</html>
